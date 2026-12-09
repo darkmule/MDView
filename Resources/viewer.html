@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- No scripts from documents, no network requests except remote images/media in the document. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src file:; style-src file: 'unsafe-inline'; img-src file: data: https: http:; media-src file: https: http:; font-src file: data:">
+<title>MDView</title>
+<link rel="stylesheet" href="github-markdown-light.css" media="screen and (prefers-color-scheme: light), print">
+<link rel="stylesheet" href="github-markdown-dark.css" media="screen and (prefers-color-scheme: dark)">
+<link rel="stylesheet" href="hljs-github.min.css" media="screen and (prefers-color-scheme: light), print">
+<link rel="stylesheet" href="hljs-github-dark.min.css" media="screen and (prefers-color-scheme: dark)">
+<link rel="stylesheet" href="viewer.css">
+<script src="marked.min.js"></script>
+<script src="highlight.min.js"></script>
+<script src="tasks.js"></script>
+</head>
+<body>
+<article id="content" class="markdown-body"></article>
+<script src="viewer.js"></script>
+</body>
+</html>

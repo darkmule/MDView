@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in MDView doesn't work or renders wrongly.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample Markdown
+      description: The smallest piece of Markdown that shows the problem, if it's a rendering issue.
+      render: markdown
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: e.g. macOS 15.1 on an M2 MacBook Air
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MDView version
+      description: MDView > About MDView.
+    validations:
+      required: true

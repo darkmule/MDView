@@ -1,0 +1,80 @@
+name: Release
+
+# Push a tag like v1.0.0 to build, sign, notarize and publish a DMG.
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   DEVELOPER_ID_CERT_P12_BASE64  Developer ID Application certificate (.p12), base64
+#   DEVELOPER_ID_CERT_PASSWORD    password of that .p12
+#   DEVELOPER_ID_IDENTITY         e.g. "Developer ID Application: Your Name (TEAMID)"
+#   NOTARY_API_KEY_P8_BASE64      App Store Connect API key (.p8), base64
+#   NOTARY_API_KEY_ID             key id
+#   NOTARY_API_ISSUER_ID          issuer id
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set version from tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" Info.plist
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Import signing certificate
+        env:
+          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/release.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          rm "$RUNNER_TEMP/cert.p12"
+
+      - name: Build, sign and make DMG
+        env:
+          SIGN_IDENTITY: ${{ secrets.DEVELOPER_ID_IDENTITY }}
+        run: ./build.sh --no-install --dmg
+
+      - name: Notarize and staple
+        env:
+          KEY_P8: ${{ secrets.NOTARY_API_KEY_P8_BASE64 }}
+          KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.NOTARY_API_ISSUER_ID }}
+        run: |
+          echo "$KEY_P8" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          DMG="build/MDView-$VERSION.dmg"
+          xcrun notarytool submit "$DMG" --key "$RUNNER_TEMP/AuthKey.p8" \
+            --key-id "$KEY_ID" --issuer "$ISSUER_ID" --wait
+          xcrun stapler staple "$DMG"
+          rm "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Verify
+        run: |
+          DMG="build/MDView-$VERSION.dmg"
+          xcrun stapler validate "$DMG"
+          spctl -a -t open --context context:primary-signature -vv "$DMG"
+          lipo -archs build/MDView.app/Contents/MacOS/MDView
+          (cd build && shasum -a 256 "MDView-$VERSION.dmg" > "MDView-$VERSION.dmg.sha256")
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "build/MDView-$VERSION.dmg" "build/MDView-$VERSION.dmg.sha256" \
+            --title "MDView $VERSION" --generate-notes

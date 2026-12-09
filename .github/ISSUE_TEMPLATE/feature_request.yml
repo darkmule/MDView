@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest an improvement.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        MDView aims to stay small and fast: a viewer first, with quick plain-text editing.
+        Ideas that keep it simple are the most likely to land.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like MDView to do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter to you?

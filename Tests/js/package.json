@@ -1,0 +1,11 @@
+{
+  "name": "mdview-viewer-tests",
+  "private": true,
+  "description": "Tests for MDView's viewer.js and tasks.js, run in Node with jsdom.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  }
+}

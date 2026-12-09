@@ -1,0 +1,35 @@
+html { background: #ffffff; }
+body { margin: 0; }
+
+.markdown-body {
+  box-sizing: border-box;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 32px 44px 72px;
+}
+
+/* Let the github-markdown pre background show through highlight.js themes. */
+.markdown-body pre code.hljs {
+  background: transparent;
+  padding: 0;
+  overflow: visible;
+}
+
+[hidden] { display: none !important; }
+
+@media screen and (prefers-color-scheme: dark) {
+  html { background: #0d1117; }
+}
+
+@media (max-width: 640px) {
+  .markdown-body { padding: 16px; }
+}
+
+@media print {
+  html { background: #ffffff; }
+  .markdown-body { max-width: none; padding: 0; }
+  .markdown-body pre { white-space: pre-wrap; word-wrap: break-word; }
+}
+
+/* Task checkboxes that can be ticked (see tasks.js). */
+.markdown-body input.task-toggle { cursor: pointer; }
