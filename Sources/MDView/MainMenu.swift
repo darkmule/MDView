@@ -81,6 +81,15 @@ enum MainMenu {
         view.addItem(.separator())
         view.addItem(withTitle: "Edit Source", action: #selector(MarkdownViewController.mdToggleSource(_:)), keyEquivalent: "u")
         view.addItem(withTitle: "Reload", action: #selector(MarkdownViewController.mdReload(_:)), keyEquivalent: "r")
+        view.addItem(.separator())
+        view.addItem(withTitle: "Check Links", action: #selector(MarkdownViewController.mdToggleLinkCheck(_:)), keyEquivalent: "L")
+            .keyEquivalentModifierMask = [.command, .shift]
+        view.addItem(withTitle: "Next Broken Link",
+                     action: #selector(MarkdownViewController.mdNextBrokenLink(_:)), keyEquivalent: "l")
+            .keyEquivalentModifierMask = [.command, .option]
+        view.addItem(withTitle: "Previous Broken Link",
+                     action: #selector(MarkdownViewController.mdPreviousBrokenLink(_:)), keyEquivalent: "L")
+            .keyEquivalentModifierMask = [.command, .option, .shift]
         add(view, to: main)
 
         // Window

@@ -10,6 +10,7 @@ A small, fast Markdown viewer for macOS. Double-click a `.md` file and it opens 
 - Live reload: edit the file in any other app and the window updates, keeping your place.
 - Quick edits: Cmd+U toggles a plain-text editor, Cmd+S saves. No autosave, and you're asked before unsaved edits are lost.
 - Relative links to other Markdown files open in MDView; web links open in your browser.
+- Check Links (Shift+Cmd+L): marks every link with a green or red dot, with the count of broken ones in the title bar. It checks `#anchors`, files and web links; the toolbar button and Option+Cmd+L jump to the next broken link.
 - Find, zoom, print, and Open Recent.
 - Everything it needs is bundled. Scripts inside documents never run.
 
@@ -49,13 +50,14 @@ Quit MDView and drag it from Applications to the Trash. Its settings live in `~/
 | Zoom in / out / actual size | Cmd+= / Cmd+- / Cmd+0 |
 | Print / Page Setup | Cmd+P / Shift+Cmd+P |
 | Show in Finder | Shift+Cmd+R |
+| Check Links / next broken link / previous | Shift+Cmd+L / Option+Cmd+L / Shift+Option+Cmd+L |
 | Open / Close | Cmd+O / Cmd+W |
 
 Revert to Saved is in the File menu. If the file changes on disk while you have unsaved edits, your edits are kept and macOS warns you when you save.
 
 ## Privacy
 
-MDView has no analytics and makes no network requests of its own. If a document links to images or media on the web, they are loaded to display it, as a browser would.
+MDView has no analytics and makes no network requests of its own. If a document links to images or media on the web, they are loaded to display it, as a browser would. The one exception is **Check Links**, which only runs when you turn it on: it asks each web link's server for its headers (no page content is downloaded) to see whether the link still works. Nothing is sent to anyone else.
 
 ## Building from source
 

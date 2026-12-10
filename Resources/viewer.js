@@ -225,6 +225,12 @@
       keys = newKeys;
     },
 
+    // Link check (see links.js). The app calls these; each returns counts for the toolbar.
+    checkLinks() { return MDViewLinks.collect(content); },
+    setLinkStatus(href, status) { return MDViewLinks.set(content, href, status); },
+    clearLinks() { MDViewLinks.clear(content); },
+    nextBrokenLink(backwards) { return MDViewLinks.next(content, backwards); },
+
     selectionText() {
       return String(window.getSelection() || '');
     }

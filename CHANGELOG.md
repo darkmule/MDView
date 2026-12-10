@@ -13,4 +13,5 @@ First public release, planned as 1.0.0 (including clickable task-list checkboxes
 - Edit Source (Cmd+U) for quick plain-text edits, with Cmd+S save and undo.
 - MDView > Make MDView the Default Markdown App.
 - Universal app: runs on Apple silicon and Intel Macs.
+- Check Links (Shift+Cmd+L): marks working and broken links (anchors, files and web links) and shows the broken count in the title bar; Option+Cmd+L jumps to the next broken link.
 - Find, zoom, print, relative links between Markdown files, and in-page heading links.

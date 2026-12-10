@@ -7,7 +7,7 @@ import WebKit
 final class MarkdownViewController: NSViewController, WKNavigationDelegate, WKUIDelegate,
                                     NSTextViewDelegate, NSMenuItemValidation, NSToolbarItemValidation {
     private weak var document: MarkdownDocument?
-    private var webView: WKWebView!
+    var webView: WKWebView!
     private var editorScroll: NSScrollView!
     private var textView: NSTextView!
     private let findBar = FindBar(frame: .zero)
@@ -23,6 +23,15 @@ final class MarkdownViewController: NSViewController, WKNavigationDelegate, WKUI
     private(set) var isEditingSource = false
     /// Called when the window switches between rendered view and editor (toolbar highlights its button).
     var onSourceModeChange: ((Bool) -> Void)?
+    /// Check Links is on: links in the page carry ok/broken marks and the window subtitle has the count.
+    var linkCheckOn = false
+    /// Called when Check Links is switched on or off (the toolbar button changes its icon).
+    var onLinkCheckChange: ((Bool) -> Void)?
+    var linkCheckTask: Task<Void, Never>?
+    var brokenLinkCount = 0
+    /// Web answers kept while Check Links stays on, so a reload doesn't ask every server again.
+    /// Reload (Cmd-R) clears it. File links are cheap, so they are always checked afresh.
+    var webLinkCache: [String: LinkChecker.Status] = [:]
     private static let editorColumnWidth: CGFloat = 900
     private let templateURL = WebViewPool.templateURL
 
@@ -168,6 +177,7 @@ final class MarkdownViewController: NSViewController, WKNavigationDelegate, WKUI
     /// force: rebuild the whole page (Cmd-R); otherwise only changed blocks are replaced.
     func render(force: Bool = false) {
         guard pageLoaded, let document else { return }
+        if force { webLinkCache.removeAll() }
         renderedText = document.text
         let base = document.fileURL?.deletingLastPathComponent().absoluteString ?? ""
         let args: [Any] = [document.text, base, force, Array(Bench.off)]
@@ -181,6 +191,7 @@ final class MarkdownViewController: NSViewController, WKNavigationDelegate, WKUI
             } else {
                 self?.hasRendered = true
                 self?.hideProblem()
+                if self?.linkCheckOn == true { self?.startLinkCheck() } // the page was rebuilt: marks are gone
             }
             Bench.mark("renderDone")
         }
@@ -464,6 +475,9 @@ final class MarkdownViewController: NSViewController, WKNavigationDelegate, WKUI
         if menuItem.action == #selector(mdToggleSource(_:)) {
             menuItem.state = isEditingSource ? .on : .off
         }
+        if menuItem.action == #selector(mdToggleLinkCheck(_:)) {
+            menuItem.state = linkCheckOn ? .on : .off
+        }
         return validate(menuItem.action)
     }
 
@@ -475,6 +489,10 @@ final class MarkdownViewController: NSViewController, WKNavigationDelegate, WKUI
     private func validate(_ action: Selector?) -> Bool {
         let zoomActions = [#selector(mdZoomIn(_:)), #selector(mdZoomOut(_:)), #selector(mdActualSize(_:))]
         if let action, zoomActions.contains(action) { return !isEditingSource }
+        if action == #selector(mdToggleLinkCheck(_:)) { return !isEditingSource }
+        if action == #selector(mdNextBrokenLink(_:)) || action == #selector(mdPreviousBrokenLink(_:)) {
+            return linkCheckOn && brokenLinkCount > 0 && !isEditingSource
+        }
         return true
     }
 }
