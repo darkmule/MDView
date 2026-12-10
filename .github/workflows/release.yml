@@ -1,19 +1,30 @@
 name: Release
 
-# Push a tag like v1.0.0 to build, sign, notarize and publish a DMG.
-# Needs these repository secrets (Settings > Secrets and variables > Actions):
-#   DEVELOPER_ID_CERT_P12_BASE64  Developer ID Application certificate (.p12), base64
-#   DEVELOPER_ID_CERT_PASSWORD    password of that .p12
-#   DEVELOPER_ID_IDENTITY         e.g. "Developer ID Application: Your Name (TEAMID)"
-#   NOTARY_API_KEY_P8_BASE64      App Store Connect API key (.p8), base64
-#   NOTARY_API_KEY_ID             key id
-#   NOTARY_API_ISSUER_ID          issuer id
+# Builds an ad-hoc signed DMG and publishes it as a GitHub release. No secrets needed.
+# The DMG is not Developer ID signed or notarized (the README explains the first-launch steps).
+#
+# Automatic: every push to main that changes the app (not docs, tests or samples) publishes
+# the next patch version (v1.0.0 first, then v1.0.1, v1.0.2, ...).
+# Bigger bumps: push a tag yourself, e.g. `git tag v1.1.0 && git push origin v1.1.0`.
+# Manual: Actions > Release > Run workflow.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "Tests/**"
+      - "samples/**"
+      - "LICENSE"
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -21,53 +32,36 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      - name: Set version from tag
+      - name: Work out the version
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            LATEST="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -1)"
+            if [[ -z "$LATEST" ]]; then
+              TAG="v1.0.0"
+            else
+              IFS=. read -r MAJOR MINOR PATCH <<< "${LATEST#v}"
+              TAG="v$MAJOR.$MINOR.$((PATCH + 1))"
+            fi
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+          echo "Releasing $TAG"
+
+      - name: Set version in Info.plist
+        run: |
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" Info.plist
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - name: Import signing certificate
-        env:
-          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12_BASE64 }}
-          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
-        run: |
-          KEYCHAIN="$RUNNER_TEMP/release.keychain-db"
-          KEYCHAIN_PASSWORD="$(uuidgen)"
-          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
-          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
-          rm "$RUNNER_TEMP/cert.p12"
-
-      - name: Build, sign and make DMG
-        env:
-          SIGN_IDENTITY: ${{ secrets.DEVELOPER_ID_IDENTITY }}
+      - name: Build and make DMG (ad-hoc signed)
         run: ./build.sh --no-install --dmg
-
-      - name: Notarize and staple
-        env:
-          KEY_P8: ${{ secrets.NOTARY_API_KEY_P8_BASE64 }}
-          KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
-          ISSUER_ID: ${{ secrets.NOTARY_API_ISSUER_ID }}
-        run: |
-          echo "$KEY_P8" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
-          DMG="build/MDView-$VERSION.dmg"
-          xcrun notarytool submit "$DMG" --key "$RUNNER_TEMP/AuthKey.p8" \
-            --key-id "$KEY_ID" --issuer "$ISSUER_ID" --wait
-          xcrun stapler staple "$DMG"
-          rm "$RUNNER_TEMP/AuthKey.p8"
 
       - name: Verify
         run: |
-          DMG="build/MDView-$VERSION.dmg"
-          xcrun stapler validate "$DMG"
-          spctl -a -t open --context context:primary-signature -vv "$DMG"
           lipo -archs build/MDView.app/Contents/MacOS/MDView
           (cd build && shasum -a 256 "MDView-$VERSION.dmg" > "MDView-$VERSION.dmg.sha256")
 
@@ -75,6 +69,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "$TAG" \
             "build/MDView-$VERSION.dmg" "build/MDView-$VERSION.dmg.sha256" \
-            --title "MDView $VERSION" --generate-notes
+            --target "$GITHUB_SHA" --title "MDView $VERSION" --generate-notes
