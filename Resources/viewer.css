@@ -33,3 +33,30 @@ body { margin: 0; }
 
 /* Task checkboxes that can be ticked (see tasks.js). */
 .markdown-body input.task-toggle { cursor: pointer; }
+
+/* Link check (see links.js): a small dot after each checked link; broken links get a red wavy underline. */
+.markdown-body a[data-link]::after {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-left: 0.3em;
+  border-radius: 50%;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+.markdown-body a[data-link="pending"]::after { border: 1px solid #8c959f; }
+.markdown-body a[data-link="ok"]::after { background: #2da44e; }
+.markdown-body a[data-link="unknown"]::after { background: #8c959f; }
+.markdown-body a[data-link="broken"]::after { background: #cf222e; }
+.markdown-body a[data-link="broken"] {
+  text-decoration: underline wavy #cf222e;
+  text-underline-offset: 3px;
+}
+.markdown-body a.link-focus { outline: 2px solid #cf222e; outline-offset: 2px; border-radius: 3px; }
+
+@media print {
+  .markdown-body a[data-link]::after { display: none; }
+  .markdown-body a[data-link="broken"] { text-decoration: none; }
+  .markdown-body a.link-focus { outline: none; }
+}

@@ -70,6 +70,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
         static let reveal = NSToolbarItem.Identifier("MDView.reveal")
         static let print = NSToolbarItem.Identifier("MDView.print")
         static let find = NSToolbarItem.Identifier("MDView.find")
+        static let links = NSToolbarItem.Identifier("MDView.links")
+        static let nextBroken = NSToolbarItem.Identifier("MDView.nextBroken")
     }
 
     private func installToolbar(in window: NSWindow) {
@@ -82,6 +84,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
         window.toolbarStyle = .unified
         window.titleVisibility = .visible
 
+        // The Check Links button shows a filled icon while checking is on.
+        viewController.onLinkCheckChange = { [weak toolbar] on in
+            let item = toolbar?.items.first { $0.itemIdentifier == Item.links }
+            item?.image = NSImage(systemSymbolName: on ? "link.circle.fill" : "link", accessibilityDescription: "Check Links")
+        }
+
         // The Edit Source button is "selectable", so the toolbar draws it highlighted while editing.
         viewController.onSourceModeChange = { [weak toolbar] on in
             toolbar?.selectedItemIdentifier = on ? Item.source : nil
@@ -89,7 +97,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [Item.zoom, Item.source, Item.reload, Item.reveal, .flexibleSpace, Item.print, Item.find]
+        [Item.zoom, Item.source, Item.reload, Item.reveal, Item.links, Item.nextBroken, .flexibleSpace, Item.print, Item.find]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -115,6 +123,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
         case Item.reveal:
             return button(id, "Show in Finder", symbol: "folder", tip: "Show in Finder (Shift-Cmd-R)",
                           action: #selector(MarkdownViewController.mdRevealInFinder(_:)))
+        case Item.links:
+            return button(id, "Check Links", symbol: "link",
+                          tip: "Mark working and broken links, with a count in the title bar (Shift-Cmd-L)",
+                          action: #selector(MarkdownViewController.mdToggleLinkCheck(_:)))
+        case Item.nextBroken:
+            return button(id, "Next Broken Link", symbol: "exclamationmark.triangle",
+                          tip: "Jump to the next broken link (Option-Cmd-L)",
+                          action: #selector(MarkdownViewController.mdNextBrokenLink(_:)))
         case Item.print:
             return button(id, "Print", symbol: "printer", tip: "Print (Cmd-P)",
                           action: #selector(NSDocument.printDocument(_:)))

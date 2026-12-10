@@ -70,18 +70,7 @@ enum MainMenu {
         edit.addItem(withTitle: "Find", action: nil, keyEquivalent: "").submenu = find
         add(edit, to: main)
 
-        // View
-        let view = NSMenu(title: "View")
-        view.addItem(withTitle: "Actual Size", action: #selector(MarkdownViewController.mdActualSize(_:)), keyEquivalent: "0")
-        view.addItem(withTitle: "Zoom In", action: #selector(MarkdownViewController.mdZoomIn(_:)), keyEquivalent: "=")
-        let zoomInPlus = view.addItem(withTitle: "Zoom In", action: #selector(MarkdownViewController.mdZoomIn(_:)), keyEquivalent: "+")
-        zoomInPlus.isHidden = true
-        zoomInPlus.allowsKeyEquivalentWhenHidden = true
-        view.addItem(withTitle: "Zoom Out", action: #selector(MarkdownViewController.mdZoomOut(_:)), keyEquivalent: "-")
-        view.addItem(.separator())
-        view.addItem(withTitle: "Edit Source", action: #selector(MarkdownViewController.mdToggleSource(_:)), keyEquivalent: "u")
-        view.addItem(withTitle: "Reload", action: #selector(MarkdownViewController.mdReload(_:)), keyEquivalent: "r")
-        add(view, to: main)
+        add(viewMenu(), to: main)
 
         // Window
         let window = NSMenu(title: "Window")
@@ -93,6 +82,29 @@ enum MainMenu {
         NSApp.windowsMenu = window
 
         return main
+    }
+
+    private static func viewMenu() -> NSMenu {
+        let view = NSMenu(title: "View")
+        view.addItem(withTitle: "Actual Size", action: #selector(MarkdownViewController.mdActualSize(_:)), keyEquivalent: "0")
+        view.addItem(withTitle: "Zoom In", action: #selector(MarkdownViewController.mdZoomIn(_:)), keyEquivalent: "=")
+        let zoomInPlus = view.addItem(withTitle: "Zoom In", action: #selector(MarkdownViewController.mdZoomIn(_:)), keyEquivalent: "+")
+        zoomInPlus.isHidden = true
+        zoomInPlus.allowsKeyEquivalentWhenHidden = true
+        view.addItem(withTitle: "Zoom Out", action: #selector(MarkdownViewController.mdZoomOut(_:)), keyEquivalent: "-")
+        view.addItem(.separator())
+        view.addItem(withTitle: "Edit Source", action: #selector(MarkdownViewController.mdToggleSource(_:)), keyEquivalent: "u")
+        view.addItem(withTitle: "Reload", action: #selector(MarkdownViewController.mdReload(_:)), keyEquivalent: "r")
+        view.addItem(.separator())
+        view.addItem(withTitle: "Check Links", action: #selector(MarkdownViewController.mdToggleLinkCheck(_:)), keyEquivalent: "L")
+            .keyEquivalentModifierMask = [.command, .shift]
+        view.addItem(withTitle: "Next Broken Link",
+                     action: #selector(MarkdownViewController.mdNextBrokenLink(_:)), keyEquivalent: "l")
+            .keyEquivalentModifierMask = [.command, .option]
+        view.addItem(withTitle: "Previous Broken Link",
+                     action: #selector(MarkdownViewController.mdPreviousBrokenLink(_:)), keyEquivalent: "L")
+            .keyEquivalentModifierMask = [.command, .option, .shift]
+        return view
     }
 
     private static func add(_ menu: NSMenu, to main: NSMenu) {

@@ -36,6 +36,9 @@
 	<string>Copyright © 2026 Mark Duell. MIT License.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
+		<!-- Check Links asks web servers for headers, including plain http:// ones. -->
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
 		<key>NSAllowsArbitraryLoadsInWebContent</key>
 		<true/>
 	</dict>
