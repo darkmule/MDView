@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 5
     container: ghcr.io/realm/swiftlint:0.57.1
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: swiftlint lint --strict --reporter github-actions-logging
 
   lint-shell:
@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: shellcheck --version && shellcheck build.sh scripts/*.sh
 
   viewer-js:
@@ -41,8 +41,8 @@ jobs:
       run:
         working-directory: Tests/js
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Run gitleaks over full history
@@ -67,7 +67,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Toolchain
         run: swift --version
       - name: Unit tests
