@@ -1,14 +1,30 @@
 name: Release
 
-# Push a tag like v1.0.0 to build an ad-hoc signed DMG and publish it as a GitHub release.
+# Builds an ad-hoc signed DMG and publishes it as a GitHub release. No secrets needed.
 # The DMG is not Developer ID signed or notarized (the README explains the first-launch steps).
-# No repository secrets are needed.
+#
+# Automatic: every push to main that changes the app (not docs, tests or samples) publishes
+# the next patch version (v1.0.0 first, then v1.0.1, v1.0.2, ...).
+# Bigger bumps: push a tag yourself, e.g. `git tag v1.1.0 && git push origin v1.1.0`.
+# Manual: Actions > Release > Run workflow.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "Tests/**"
+      - "samples/**"
+      - "LICENSE"
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -16,13 +32,30 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      - name: Set version from tag
+      - name: Work out the version
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            LATEST="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -1)"
+            if [[ -z "$LATEST" ]]; then
+              TAG="v1.0.0"
+            else
+              IFS=. read -r MAJOR MINOR PATCH <<< "${LATEST#v}"
+              TAG="v$MAJOR.$MINOR.$((PATCH + 1))"
+            fi
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+          echo "Releasing $TAG"
+
+      - name: Set version in Info.plist
+        run: |
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" Info.plist
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Build and make DMG (ad-hoc signed)
         run: ./build.sh --no-install --dmg
@@ -36,6 +69,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "$TAG" \
             "build/MDView-$VERSION.dmg" "build/MDView-$VERSION.dmg.sha256" \
-            --title "MDView $VERSION" --generate-notes
+            --target "$GITHUB_SHA" --title "MDView $VERSION" --generate-notes
