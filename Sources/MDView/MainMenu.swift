@@ -70,7 +70,21 @@ enum MainMenu {
         edit.addItem(withTitle: "Find", action: nil, keyEquivalent: "").submenu = find
         add(edit, to: main)
 
-        // View
+        add(viewMenu(), to: main)
+
+        // Window
+        let window = NSMenu(title: "Window")
+        window.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        window.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        window.addItem(.separator())
+        window.addItem(withTitle: "Bring All to Front", action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
+        add(window, to: main)
+        NSApp.windowsMenu = window
+
+        return main
+    }
+
+    private static func viewMenu() -> NSMenu {
         let view = NSMenu(title: "View")
         view.addItem(withTitle: "Actual Size", action: #selector(MarkdownViewController.mdActualSize(_:)), keyEquivalent: "0")
         view.addItem(withTitle: "Zoom In", action: #selector(MarkdownViewController.mdZoomIn(_:)), keyEquivalent: "=")
@@ -90,18 +104,7 @@ enum MainMenu {
         view.addItem(withTitle: "Previous Broken Link",
                      action: #selector(MarkdownViewController.mdPreviousBrokenLink(_:)), keyEquivalent: "L")
             .keyEquivalentModifierMask = [.command, .option, .shift]
-        add(view, to: main)
-
-        // Window
-        let window = NSMenu(title: "Window")
-        window.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        window.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
-        window.addItem(.separator())
-        window.addItem(withTitle: "Bring All to Front", action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
-        add(window, to: main)
-        NSApp.windowsMenu = window
-
-        return main
+        return view
     }
 
     private static func add(_ menu: NSMenu, to main: NSMenu) {
